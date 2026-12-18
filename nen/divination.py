@@ -36,6 +36,20 @@ DIVINATION_VERSION = "1.0.0"
 SKIP = {".git", "node_modules", "venv", ".venv", "__pycache__", "dist", "build",
         ".next", "target", "vendor", ".mypy_cache", ".pytest_cache", "coverage"}
 
+# THE GLASS MUST HOLD ENOUGH WATER. The docs always promised "fewer than a handful
+# of parseable Python files gets no reading", but the code refused only at ZERO --
+# so QuickJS (one 440-line Python helper beside 88 C files) read as a "clear"
+# Enhancer, and minijinja's Python bindings were read as Armin Ronacher's type.
+# A reading of a repository's corner, presented as a reading of its author.
+# Both thresholds come from 50 real repos (2026-12-18): the two misreads were 1.1%
+# and 2.7% Python; the lowest genuine Python project was 64%, the rest 75-100%.
+MIN_PARSED = 3          # this repo itself has 4; a 1-2 file glass is a guess
+MIN_PYTHON_SHARE = 0.25  # of all source files; sits inside the 2.7% -> 64% gap
+SOURCE_EXT = {".py", ".js", ".mjs", ".cjs", ".ts", ".tsx", ".jsx", ".rs", ".go",
+              ".c", ".h", ".cc", ".cpp", ".hpp", ".java", ".rb", ".swift", ".kt",
+              ".cs", ".php", ".scala", ".ex", ".exs", ".lua", ".svelte", ".vue",
+              ".clj", ".zig"}
+
 # Clockwise on the hexagon. Opposites are three apart, exactly as in canon.
 HEXAGON: tuple[str, ...] = (
     "enhancer", "transmuter", "conjurer", "specialist", "manipulator", "emitter",
@@ -119,9 +133,12 @@ def read_the_glass(repo: Path, cap: int = 400) -> tuple[dict[str, float], list[T
     """Gather the traces. Numbers only -- no source text is retained."""
     py: list[Path] = []
     names: list[str] = []
+    source = 0
     for f in _walk(repo):
         rel = str(f.relative_to(repo)).lower()
         names.append(rel)
+        if f.suffix.lower() in SOURCE_EXT:
+            source += 1
         if f.suffix == ".py":
             py.append(f)
 
@@ -158,6 +175,19 @@ def read_the_glass(repo: Path, cap: int = 400) -> tuple[dict[str, float], list[T
 
     if not parsed:
         return {}, []
+    # Refusals carry their reason as the only trace, so the caller can say WHICH
+    # thing was missing: "too little" and "mostly another language" are different
+    # facts, and a user told the wrong one goes looking for the wrong fix.
+    if parsed < MIN_PARSED:
+        return {}, [Trace("too_little_python", {},
+                          f"only {parsed} parseable Python file(s); "
+                          f"the glass needs {MIN_PARSED}")]
+    share = len(py) / source if source else 0.0
+    if share < MIN_PYTHON_SHARE:
+        return {}, [Trace("mostly_another_language", {},
+                          f"Python is {share:.0%} of this repository's source files "
+                          f"({len(py)} of {source}); the glass reads Python, so this "
+                          f"would read a corner of the code, not its author")]
 
     mean_fn = sum(fn_lengths) / len(fn_lengths) if fn_lengths else 0
     per_file = lambda n: n / parsed
@@ -194,8 +224,9 @@ def divine(repo: Path) -> dict:
     """The reading. Deterministic: the same repository always gives the same type."""
     aura, traces = read_the_glass(repo)
     if not aura or sum(aura.values()) <= 0:
+        why = f" ({traces[0].note})" if traces else ""
         return {"ok": False,
-                "reason": "The water did not move. Too little Python here to read."}
+                "reason": f"The water did not move. Too little Python here to read.{why}"}
 
     total = sum(aura.values())
     pct = {k: round(v / total * 100, 1) for k, v in aura.items()}

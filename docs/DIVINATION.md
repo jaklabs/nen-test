@@ -27,8 +27,11 @@ type becomes the most flattering answer and therefore the most common one.
 more Manipulator than a 4-file one simply for being larger — otherwise the reading
 measures project size and calls it personality.
 
-**An empty glass gets no reading.** Fewer than a handful of parseable Python files
-returns *"the water did not move"* rather than a guess. A confident wrong answer here is
+**An empty glass gets no reading.** Fewer than three parseable Python files, or a
+repository where Python is under 25% of the source files, returns *"the water did not
+move"* with the reason, rather than a guess. The second rule exists because a C project
+with one Python helper script was being read as its author's type: the glass reads
+Python, so on a mostly-other-language repository it reads a corner, not the person. A confident wrong answer here is
 the difference between a tool and a horoscope, and it is the one line that decides which
 this is.
 

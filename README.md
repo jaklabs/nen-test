@@ -89,7 +89,7 @@ grep -rnE 'requests|urllib|http|socket|httpx|ssl' nen/
 no source text, no paths, no identifiers.
 
 ```bash
-python3 tests/test_divination.py     # 10 tests, offline, instant
+python3 tests/test_divination.py     # 13 tests, offline, instant
 python3 -m nen . --json              # machine-readable
 python3 -m nen . --fast              # skip the ceremony pacing
 ```

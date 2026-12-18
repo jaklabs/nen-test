@@ -57,6 +57,47 @@ def test_an_empty_glass_refuses_to_read():
     assert "did not move" in r["reason"]
 
 
+def _glass(files: dict[str, str]):
+    import tempfile
+    d = tempfile.TemporaryDirectory()
+    for name, body in files.items():
+        f = pathlib.Path(d.name) / name
+        f.parent.mkdir(parents=True, exist_ok=True)
+        f.write_text(body)
+    return d
+
+
+_PY = "class Thing:\n    def run(self, x: int) -> int:\n        return x\n"
+
+
+def test_a_c_project_with_one_python_helper_is_not_read():
+    """Regression, 2026-12-18: QuickJS -- 88 C files and one Python helper -- read as
+    a 'clear' Enhancer and was reported as Fabrice Bellard's type. The share rule
+    must refuse it even though the helper alone clears the minimum file count."""
+    files = {f"src/f{i}.c": "int f(void){return 0;}\n" for i in range(88)}
+    files.update({f"tools/h{i}.py": _PY for i in range(3)})
+    with _glass(files) as d:
+        r = divine(pathlib.Path(d))
+    assert r["ok"] is False
+    assert "3%" in r["reason"] and "corner" in r["reason"], r["reason"]
+
+
+def test_too_few_python_files_says_so_rather_than_guessing():
+    with _glass({"a.py": _PY, "b.py": _PY}) as d:
+        r = divine(pathlib.Path(d))
+    assert r["ok"] is False and "only 2 parseable" in r.get("reason", ""), r
+
+
+def test_a_python_project_with_a_frontend_is_still_read():
+    """The share rule must not refuse a real Python project that ships some JS --
+    datasette is 88% Python. 64% is the lowest genuine project measured."""
+    files = {f"pkg/m{i}.py": _PY for i in range(7)}
+    files.update({f"static/s{i}.js": "export const a = 1;\n" for i in range(3)})
+    with _glass(files) as d:
+        r = divine(pathlib.Path(d))
+    assert r["ok"] is True, r.get("reason")
+
+
 def test_specialist_emerges_and_is_never_assigned_by_strength():
     """In canon nobody trains into Specialist -- it is what is left when a reading
     refuses the other five. Here that is a flat aura, not a high score."""
