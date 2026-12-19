@@ -9,6 +9,9 @@ repository and the aura is your commit history.
 ```bash
 git clone https://github.com/jaklabs/nen-test && cd nen-test
 python3 -m nen ~/code/your-project
+
+# or install it, and the glass travels with you
+pip install . && nen ~/code/your-project
 ```
 
 ```

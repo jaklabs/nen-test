@@ -1,2 +1,9 @@
 __pycache__/
 *.pyc
+
+# Packaging artifacts. `pip install .` builds in-tree, so these appear the first
+# time anybody installs from a checkout.
+*.egg-info/
+build/
+dist/
+.pytest_cache/

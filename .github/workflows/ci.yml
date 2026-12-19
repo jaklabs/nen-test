@@ -19,11 +19,29 @@ jobs:
       - name: Install dependencies if declared
         run: |
           python -m pip install --upgrade pip
-          [ -f requirements.txt ] && pip install -r requirements.txt || true
-          [ -f pyproject.toml ] && pip install -e . || true
+          # ⚠️ WAS `[ -f pyproject.toml ] && pip install -e . || true`. A command
+          # in an `a && b || true` list is exempt from errexit and the list always
+          # succeeds, so the moment a pyproject existed a FAILED install would have
+          # passed silently and every later step would run against a half-installed
+          # package. Rule 5's favourite disguise, from ~/claude-server/CLAUDE.md.
+          if [ -f requirements.txt ]; then pip install -r requirements.txt; fi
+          if [ -f pyproject.toml ]; then pip install -e .; fi
 
       - name: Every file compiles
         run: python -m compileall -q .
+
+      # `pip install -e .` above leaves the source tree in place, so it proves
+      # nothing about what an installed copy can find. This installs for real,
+      # into a clean venv, and runs the console script from a directory that is
+      # not the repo — the only arrangement in which a missing package or a
+      # wrong entry point actually fails.
+      - name: A real (non-editable) install produces a working CLI
+        run: |
+          python -m venv /tmp/v
+          /tmp/v/bin/pip install --quiet .
+          cd /tmp
+          /tmp/v/bin/nen "$GITHUB_WORKSPACE" --json --fast > /tmp/reading.json
+          /tmp/v/bin/python -c "import json; d=json.load(open('/tmp/reading.json')); assert d['ok'] is True, d; print('installed CLI read:', d['category'], d['certainty'])"
 
       - name: Run tests if any exist
         run: |

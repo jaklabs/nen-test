@@ -1,0 +1,51 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "nen-test"
+version = "1.1.0"
+description = "Water Divination — read your Nen type from the code you actually write"
+readme = "README.md"
+license = { file = "LICENSE" }
+requires-python = ">=3.9"
+authors = [{ name = "JD Kemp" }]
+keywords = ["git", "code-analysis", "hunter-x-hunter"]
+classifiers = [
+  "Environment :: Console",
+  "Intended Audience :: Developers",
+  "Programming Language :: Python :: 3",
+  "Topic :: Software Development :: Quality Assurance",
+]
+# No dependencies, and that is a property worth keeping: the reading is produced
+# from `git log`, `ast` and the standard library alone, so it runs anywhere
+# Python does and nothing it reports depends on a version of somebody else's
+# parser. `pip install .` therefore installs nothing but this.
+dependencies = []
+
+[project.scripts]
+# The documented invocation stays `python3 -m nen`; this adds `nen` for an
+# installed copy. Both reach the same main(), so neither can drift from the
+# other without the test below failing.
+nen = "nen.__main__:main"
+
+[project.urls]
+Homepage = "https://github.com/jaklabs/nen-test"
+
+[tool.setuptools]
+packages = ["nen"]
+
+# ─────────────────────────────────────────────────────────────────────────────
+#  Notes on the two version numbers, because they are NOT the same number and
+#  making them the same would be wrong.
+#
+#  `version` above is the package. `nen.divination.DIVINATION_VERSION` is the
+#  reading's own schema version — it is emitted inside every `--json` payload so
+#  a stored reading can say which algorithm produced it. Pinning one to the
+#  other would mean a packaging change silently reclassified old readings as
+#  having come from a newer algorithm.
+#
+#  requires-python is ">=3.9" because it was CHECKED there (`/usr/bin/python3`
+#  on this machine is 3.9.6: `python3 -m nen . --json` produced a full reading),
+#  not because 3.9 is a safe-looking floor. CI runs 3.12.
+# ─────────────────────────────────────────────────────────────────────────────
